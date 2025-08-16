@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Study</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: #0f172a; /* slate-900 */
+      background: #f8fafc; /* slate-50 */
+    }
+
+    a { color: #0ea5e9; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.2; }
+    p { margin: .25rem 0 .75rem; }
+    ul { margin: .25rem 0 1rem; padding-left: 1.25rem; }
+    code { background: #e2e8f0; padding: .1rem .35rem; border-radius: .375rem; }
+
+    /* ===== Layout ===== */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      padding: 1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .25rem 1rem;
+      border-bottom: 1px dashed #e2e8f0;
+      margin-bottom: 1rem;
+    }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg,#22c55e,#06b6d4);
+      display: grid; place-items: center; color: white; font-weight: 800;
+    }
+    .brand h1 { font-size: 1.15rem; }
+
+    .menu-group { margin: 1rem 0; }
+    .menu-title { font-size: .8rem; letter-spacing: .08em; color: #64748b; text-transform: uppercase; margin: .75rem 0 .35rem; }
+    .nav { list-style: none; padding: 0; margin: 0; display: grid; gap: .25rem; }
+    .nav a {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .5rem .6rem;
+      border-radius: .6rem;
+      color: #0f172a;
+    }
+    .nav a:hover { background: #f1f5f9; }
+    .nav a.active { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+
+    /* Mobile header */
+    .topbar {
+      display: none;
+      position: sticky; top: 0; z-index: 20;
+      background: white; border-bottom: 1px solid #e2e8f0; padding: .6rem .8rem;
+      align-items: center; justify-content: space-between;
+    }
+    .hamburger { font-size: 1.25rem; background: #e2e8f0; border: none; border-radius: .5rem; padding: .4rem .6rem; }
+
+    /* Content */
+    .content {
+      padding: 2rem 6vw; min-width: 0;
+    }
+
+    .card {
+      background: white; border: 1px solid #e2e8f0; border-radius: 1rem;
+      padding: 1rem 1.25rem; box-shadow: 0 1px 0 rgba(2,6,23,.04);
+    }
+
+    .grid { display: grid; gap: 1rem; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+
+    .list {
+      display: grid; gap: .5rem; margin-top: .5rem;
+    }
+
+    .pill {
+      display: inline-block; background: #e2e8f0; padding: .2rem .55rem; border-radius: 999px; font-size: .75rem; color: #334155;
+    }
+
+    .footer { margin-top: 2rem; color: #64748b; font-size: .9rem; }
+
+    /* Search */
+    .search {
+      display: grid; gap: .5rem; margin: .5rem 0 1rem;
+    }
+    .search input {
+      width: 100%; padding: .6rem .8rem; border: 1px solid #cbd5e1; border-radius: .6rem; font-size: .95rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform .25s ease; width: 78%; max-width: 320px; z-index: 40; }
+      .sidebar.open { transform: translateX(0); }
+      .topbar { display: flex; }
+      .content { padding: 1rem 4vw 2.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="hamburger" id="openMenu" aria-label="Open menu">?</button>
+    <strong>Smart Study</strong>
+    <span class="pill">Menu ? Subjects</span>
+  </header>
+
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">SS</div>
+        <h1>Smart Study</h1>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title">Main</div>
+        <ul class="nav" id="nav-main"></ul>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title">First Year</div>
+        <ul class="nav" id="nav-fy"></ul>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title">Second Year</div>
+        <ul class="nav" id="nav-sy"></ul>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title">Other</div>
+        <ul class="nav" id="nav-other"></ul>
+      </div>
+
+      <p class="footer">
+        <span class="pill">Tip</span>
+        On mobile, tap the ? icon to open subjects.
+      </p>
+    </aside>
+
+    <!-- ===== Content ===== -->
+    <main class="content">
+      <div class="card">
+        <h2 id="page-title">Study Buddy</h2>
+        <p id="page-desc">Pick a subject from the sidebar. All links are editable in the <code>DATA</code> section of this file.</p>
+
+        <div class="search" id="searchWrap" hidden>
+          <label for="searchInput"><strong>Search in this subject</strong></label>
+          <input id="searchInput" type="search" placeholder="Type to filter units, notes and resources�" />
+        </div>
+
+        <div id="sections" class="grid"></div>
+      </div>
+
+      <div class="footer">
+        <p><small>Built as a clean, single-file clone you can host anywhere. No frameworks. No build step.</small></p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /*
+      ==============================
+      EDIT YOUR CONTENT BELOW (DATA)
+      ==============================
+      - Replace example links with your own (e.g., Google Drive links)
+      - You can add/remove subjects, units, and sections freely
+    */
+
+    const DATA = {
+      main: [
+        { id: 'home', label: 'Home', page: {
+          title: 'Smart Study',
+          desc: 'Welcome! Use the sidebar to open subjects. This is your customizable homepage block.',
+          sections: [
+            { heading: 'Welcome', items: [
+              { text: 'How to use this site', href: '#', note: 'Short guide for students' },
+              { text: 'About your institute', href: '#', note: 'Replace with your college info' },
+            ]}
+          ]
+        }},
+        { id: 'contact', label: 'Contact', page: {
+          title: 'Contact',
+          desc: 'Put your contact methods here.',
+          sections: [
+            { heading: 'Get in touch', items: [
+              { text: 'Email', href: 'mailto:you@example.com', note: 'mayureshpalkhe115@gmail.com' },
+              { text: 'WhatsApp', href: '#', note: '+91-9359785223' },
+            ]}
+          ]
+        }},
+      ],
+
+      fy: [
+        { id: 'math-1', label: 'Math 1', page: {
+          title: 'Math 1', desc: 'Edit these links to point to your notes.',
+          sections: [
+            { heading: 'Units', items: [
+              { text: 'Uni - 1,2,3,4,5 - https://drive.google.com/drive/folders/1cOCmH8vlXuVKCUnGl6qT5pnQpuzVl41j?usp=drive_link', href: '#' },
+              
+            ]}
+          ]
+        }},
+        { id: 'math-2', label: 'Maths 2', page: {
+          title: 'Maths 2', desc: 'Units and question bank.',
+          sections: [
+            { heading: 'Units', items: [
+              { text: 'Unit 1', href: '#'},
+              { text: 'Unit 2', href: '#'},
+              { text: 'Unit 3', href: '#'},
+              { text: 'Unit 4', href: '#'},
+              { text: 'Unit 5', href: '#'},
+            ]}
+          ]
+        }},
+        { id: 'applied-chem', label: 'Applied Chemistry', page: {
+          title: 'Applied Chemistry', desc: 'Reference material and unitwise notes.',
+          sections: [
+            { heading: 'Units', items: [
+              { text: 'Unit 1', href: '#'},
+              { text: 'Unit 2', href: '#'},
+              { text: 'Unit 3', href: '#'},
+              { text: 'Unit 4', href: '#'},
+            ]}
+          ]
+        }},
+        { id: 'applied-phy', label: 'Applied Physics', page: {
+          title: 'Applied Physics', desc: 'Labs, derivations, numericals.',
+          sections: [
+            { heading: 'Units', items: [
+              { text: 'Unit 1', href: '#'},
+              { text: 'Unit 2', href: '#'},
+              { text: 'Unit 3', href: '#'},
+              { text: 'Unit 4', href: '#'},
+            ]}
+          ]
+        }},
+        { id: 'foe', label: 'Fundamental Of Electronics', page: {
+          title: 'Fundamental Of Electronics', desc: 'Semiconductor basics to op-amps.',
+          sections: [ { heading: 'Units', items: [
+            { text: 'Unit 1', href: '#'}, { text: 'Unit 2', href: '#'}, { text: 'Unit 3', href: '#'}, { text: 'Unit 4', href: '#'}
+          ] } ]
+        }},
+        { id: 'fee', label: 'Fundamentals Of Electrical Engineering', page: {
+          title: 'Fundamentals Of Electrical Engineering', desc: 'Circuits, machines, safety.',
+          sections: [ { heading: 'Units', items: [
+            { text: 'Unit 1', href: '#'}, { text: 'Unit 2', href: '#'}, { text: 'Unit 3', href: '#'}, { text: 'Unit 4', href: '#'}
+          ] } ]
+        }},
+        { id: 'engg-drawing', label: 'Engineering Drawing', page: {
+          title: 'Engineering Drawing', desc: 'Projections, sections and practice sheets.',
+          sections: [ { heading: 'Resources', items: [
+            { text: 'Sheet set 1', href: '#'}, { text: 'Sheet set 2', href: '#'}
+          ] } ]
+        }},
+        { id: 'c-prog', label: 'C Programming', page: {
+          title: 'C Programming', desc: 'Units and important questions.',
+          sections: [
+            { heading: 'Units', items: [
+              { text: 'Unit 1', href: '#'},
+              { text: 'Unit 2', href: '#'},
+              { text: 'Unit 3', href: '#'},
+              { text: 'Unit 4', href: '#'},
+              { text: 'Unit 5', href: '#'},
+            ]},
+            { heading: 'Important Questions', items: [
+              { text: 'Question Bank (U1 & U2)', href: '#', note: 'Replace with Drive link' }
+            ]},
+            { heading: 'Other', items: [
+              { text: 'Misc resources', href: '#'}
+            ]}
+          ]
+        }},
+        { id: 'ctps', label: 'CT & PS', page: {
+          title: 'Computational Thinking & Problem Solving (CT & PS)', desc: 'Notes and practice problems.',
+          sections: [ { heading: 'Units', items: [
+            { text: 'Unit 1', href: '#'}, { text: 'Unit 2', href: '#'}, { text: 'Unit 3', href: '#'}, { text: 'Unit 4', href: '#'}
+          ] } ]
+        }},
+        { id: 'other', label: '? Other ?', page: {
+          title: 'Other', desc: 'Put any extras here.',
+          sections: [ { heading: 'Downloads', items: [
+            { text: 'Syllabus PDF', href: '#'}, { text: 'Exam calendar', href: '#'}
+          ] } ]
+        }},
+      ],
+
+      sy: [
+        { id: 'second-year', label: '? Second Year ?', page: {
+          title: 'Second Year', desc: 'Add your SY subjects here.',
+          sections: [ { heading: 'Subjects', items: [
+            { text: 'DSA', href: '#'}, { text: 'CG', href: '#'}, { text: 'DBMS', href: '#'}
+          ] } ]
+        }}
+      ],
+
+      other: []
+    };
+
+    /* ===== Router & Rendering ===== */
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const navMain = $('#nav-main');
+    const navFY = $('#nav-fy');
+    const navSY = $('#nav-sy');
+    const navOther = $('#nav-other');
+
+    const pageTitle = $('#page-title');
+    const pageDesc = $('#page-desc');
+    const sectionsWrap = $('#sections');
+    const searchWrap = $('#searchWrap');
+    const searchInput = $('#searchInput');
+
+    const sidebar = $('#sidebar');
+    const openMenuBtn = $('#openMenu');
+
+    function buildNav(list, container) {
+      container.innerHTML = '';
+      list.forEach(item => {
+        const a = document.createElement('a');
+        a.href = `#/${item.id}`;
+        a.textContent = item.label;
+        container.appendChild(a);
+      });
+    }
+
+    function setActive(hashId) {
+      $$('.nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `#/${hashId}`));
+    }
+
+    function renderPage(page) {
+      pageTitle.textContent = page.title || '';
+      pageDesc.textContent = page.desc || '';
+
+      // Search shown only when there are items
+      const itemCount = (page.sections || []).reduce((acc, s) => acc + (s.items?.length || 0), 0);
+      searchWrap.hidden = itemCount < 6; // show search when list is longer
+
+      sectionsWrap.innerHTML = '';
+      (page.sections || []).forEach(sec => {
+        const wrap = document.createElement('section');
+        wrap.className = 'card';
+        wrap.style.marginTop = '.75rem';
+        wrap.innerHTML = `<h3>${sec.heading || ''}</h3>`;
+
+        const list = document.createElement('div');
+        list.className = 'list';
+
+        (sec.items || []).forEach(it => {
+          const row = document.createElement('div');
+          const link = document.createElement('a');
+          link.href = it.href || '#';
+          link.target = /^(https?:)?\//.test(it.href) ? '_blank' : '_self';
+          link.rel = 'noopener';
+          link.textContent = it.text || 'Untitled';
+          row.appendChild(link);
+          if (it.note) {
+            const meta = document.createElement('span');
+            meta.className = 'pill';
+            meta.style.marginLeft = '.5rem';
+            meta.textContent = it.note;
+            row.appendChild(meta);
+          }
+          list.appendChild(row);
+        });
+        wrap.appendChild(list);
+        sectionsWrap.appendChild(wrap);
+      });
+    }
+
+    function findById(id) {
+      const all = [ ...DATA.main, ...DATA.fy, ...DATA.sy, ...DATA.other ];
+      return all.find(x => x.id === id) || DATA.main[0];
+    }
+
+    function onRoute() {
+      const id = (location.hash.replace(/^#\//,'') || 'home');
+      const current = findById(id);
+      renderPage(current.page);
+      setActive(current.id);
+      // Close sidebar on mobile after navigation
+      if (window.matchMedia('(max-width: 960px)').matches) sidebar.classList.remove('open');
+      // Reset search
+      searchInput.value = '';
+      filterList('');
+    }
+
+    function filterList(q) {
+      const query = q.trim().toLowerCase();
+      $$('#sections section .list > div').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    }
+
+    // Build menus
+    buildNav(DATA.main, navMain);
+    buildNav(DATA.fy, navFY);
+    buildNav(DATA.sy, navSY);
+    buildNav(DATA.other, navOther);
+
+    // Events
+    window.addEventListener('hashchange', onRoute);
+    document.addEventListener('DOMContentLoaded', onRoute);
+    openMenuBtn?.addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.addEventListener('click', e => {
+      if (e.target.tagName === 'A' && window.matchMedia('(max-width: 960px)').matches) {
+        sidebar.classList.remove('open');
+      }
+    });
+    searchInput.addEventListener('input', e => filterList(e.target.value));
+  </script>
+</body>
+</html>
